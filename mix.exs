@@ -8,10 +8,22 @@ defmodule FloatingUI.MixProject do
       elixir: "~> 1.15",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
+      dialyzer: [
+        list_unused_filters: true,
+        flags: [:no_opaque],
+        plt_file: {:no_warn, "priv/plts/project.plt"},
+        plt_add_apps: [:mix, :credo]
+      ],
       aliases: aliases(),
+      package: package(),
       deps: deps(),
-      compilers: [:phoenix_live_view] ++ Mix.compilers(),
-      listeners: [Phoenix.CodeReloader]
+      docs: docs(),
+      name: "ExFloatingUI",
+      source_url: "https://github.com/thoroai/ex_floating_ui",
+      homepage_url: "https://github.com/thoroai/ex_floating_ui",
+      description: """
+      Phoenix component library for tooltips, dropdowns, and dynamically positioned menus.
+      """
     ]
   end
 
@@ -20,8 +32,7 @@ defmodule FloatingUI.MixProject do
   # Type `mix help compile.app` for more information.
   def application do
     [
-      mod: {FloatingUI.Application, []},
-      extra_applications: [:logger, :runtime_tools]
+      extra_applications: [:logger]
     ]
   end
 
@@ -42,25 +53,46 @@ defmodule FloatingUI.MixProject do
     [
       {:phoenix, "~> 1.8.3"},
       {:phoenix_html, "~> 4.1"},
-      {:phoenix_live_reload, "~> 1.2", only: :dev},
       {:phoenix_live_view, "~> 1.1.0"},
-      {:lazy_html, ">= 0.1.0", only: :test},
       {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
-      {:tailwind, "~> 0.3", runtime: Mix.env() == :dev},
+      {:tailwind, "~> 0.4", runtime: Mix.env() == :dev},
       {:heroicons,
-       github: "tailwindlabs/heroicons",
-       tag: "v2.2.0",
-       sparse: "optimized",
-       app: false,
-       compile: false,
-       depth: 1},
-      {:telemetry_metrics, "~> 1.0"},
-      {:telemetry_poller, "~> 1.0"},
-      {:gettext, "~> 1.0"},
+       github: "tailwindlabs/heroicons", tag: "v2.2.0", sparse: "optimized", app: false, compile: false, depth: 1},
       {:jason, "~> 1.2"},
-      {:dns_cluster, "~> 0.2.0"},
-      {:bandit, "~> 1.5"}
+      {:lazy_html, ">= 0.1.0", only: :test},
+      {:ex_doc, "~> 0.39", only: [:dev, :test], runtime: false},
+
+      # Style & Linting
+      {:ex_check, "~> 0.14.0", only: :dev, runtime: false},
+      {:credo, ">= 0.0.0", only: [:dev], runtime: false},
+      {:styler, "~> 1.10", only: [:dev, :test], runtime: false},
+      {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
+      {:doctor, ">= 0.0.0", only: [:dev], runtime: false},
+      {:gettext, ">= 0.0.0", only: [:dev], runtime: false},
+      {:sobelow, ">= 0.0.0", only: [:dev], runtime: false},
+      {:mix_audit, ">= 0.0.0", only: [:dev], runtime: false}
     ]
+  end
+
+  defp package do
+    [
+      links: %{
+        "GitHub" => "https//github.com/thoroai/ex_floating_ui"
+      },
+      files: files()
+    ]
+  end
+
+  defp files do
+    ~w"""
+    priv
+    lib
+    mix.exs
+    """
+  end
+
+  defp docs do
+    []
   end
 
   # Aliases are shortcuts or tasks specific to the current project.
@@ -73,11 +105,13 @@ defmodule FloatingUI.MixProject do
     [
       setup: ["deps.get", "assets.setup", "assets.build"],
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
-      "assets.build": ["compile", "tailwind ex_floating_ui", "esbuild ex_floating_ui"],
-      "assets.deploy": [
-        "tailwind ex_floating_ui --minify",
-        "esbuild ex_floating_ui --minify",
-        "phx.digest"
+      "assets.build": [
+        "compile",
+        "tailwind ex_floating_ui",
+        "esbuild module",
+        "esbuild cdn",
+        "esbuild cdn_min",
+        "esbuild main"
       ],
       precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]
     ]

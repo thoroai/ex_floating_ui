@@ -1,18 +1,23 @@
 # FloatingUI
 
-To start your Phoenix server:
+## Features
 
-* Run `mix setup` to install and setup dependencies
-* Start Phoenix endpoint with `mix phx.server` or inside IEx with `iex -S mix phx.server`
+## Installation
 
-Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
+Add `ex_floating_ui` to your list of dependencies in `mix.exs` of your Phoenix application.
+```elixir
+def deps do
+  [{:ex_floating_ui, "~> 0.1.0"}]
+end
+```
 
-Ready to run in production? Please [check our deployment guides](https://hexdocs.pm/phoenix/deployment.html).
+`ex_floating_ui` integrates the [Floating UI](https://floating-ui.com/) library using Phoenix hooks,
+so the hook must be added to your `app.js`.
 
-## Learn more
+```js
+import { Socket } from "phoenix";
+import { LiveSocket } from "phoenix_live_veiw";
+import ex_floating_ui from "ex_floating_ui";
 
-* Official website: https://www.phoenixframework.org/
-* Guides: https://hexdocs.pm/phoenix/overview.html
-* Docs: https://hexdocs.pm/phoenix
-* Forum: https://elixirforum.com/c/phoenix-forum
-* Source: https://github.com/phoenixframework/phoenix
+let liveSocket = new LiveSocket("/live", Socket, { hooks: { ...ex_floating_ui } });
+```

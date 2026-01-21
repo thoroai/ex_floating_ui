@@ -6,17 +6,17 @@ import Config
 # The watchers configuration can be used to run external
 # watchers to your application. For example, we can use it
 # to bundle .js and .css sources.
-config :ex_floating_ui_web, FloatingUIWebWeb.Endpoint,
+config :demo, DemoWeb.Endpoint,
   # Binding to loopback ipv4 address prevents access from other machines.
   # Change to `ip: {0, 0, 0, 0}` to allow access from other machines.
   http: [ip: {127, 0, 0, 1}],
   check_origin: false,
   code_reloader: true,
   debug_errors: true,
-  secret_key_base: "8ZcWHJ3mFx04ENTYhH1Qv0fk2UrSdhx2nVji+6/+5RNFLfN798KYTG6bqLvfcjqK",
+  secret_key_base: "QFjSjBTRqENUv9SJ28QwBlZdZSDVOmwLAPpbvBSPnharLfkpmM9O+y6g8ACfYVTv",
   watchers: [
-    esbuild: {Esbuild, :install_and_run, [:ex_floating_ui_web, ~w(--sourcemap=inline --watch)]},
-    tailwind: {Tailwind, :install_and_run, [:ex_floating_ui_web, ~w(--watch)]}
+    esbuild: {Esbuild, :install_and_run, [:demo, ~w(--sourcemap=inline --watch)]},
+    tailwind: {Tailwind, :install_and_run, [:demo, ~w(--watch)]}
   ]
 
 # ## SSL Support
@@ -43,7 +43,7 @@ config :ex_floating_ui_web, FloatingUIWebWeb.Endpoint,
 # different ports.
 
 # Reload browser tabs when matching files change.
-config :ex_floating_ui_web, FloatingUIWebWeb.Endpoint,
+config :demo, DemoWeb.Endpoint,
   live_reload: [
     web_console_logger: true,
     patterns: [
@@ -52,23 +52,23 @@ config :ex_floating_ui_web, FloatingUIWebWeb.Endpoint,
       # Gettext translations
       ~r"priv/gettext/.*\.po$"E,
       # Router, Controllers, LiveViews and LiveComponents
-      ~r"lib/ex_floating_ui_web_web/router\.ex$"E,
-      ~r"lib/ex_floating_ui_web_web/(controllers|live|components)/.*\.(ex|heex)$"E
+      ~r"lib/demo_web/router\.ex$"E,
+      ~r"lib/demo_web/(controllers|live|components)/.*\.(ex|heex)$"E
     ]
   ]
 
 # Enable dev routes for dashboard and mailbox
-config :ex_floating_ui_web, dev_routes: true
+config :demo, dev_routes: true
 
 # Do not include metadata nor timestamps in development logs
 config :logger, :default_formatter, format: "[$level] $message\n"
 
+# Initialize plugs at runtime for faster development compilation
+config :phoenix, :plug_init_mode, :runtime
+
 # Set a higher stacktrace during development. Avoid configuring such
 # in production as building large stacktraces may be expensive.
 config :phoenix, :stacktrace_depth, 20
-
-# Initialize plugs at runtime for faster development compilation
-config :phoenix, :plug_init_mode, :runtime
 
 config :phoenix_live_view,
   # Include debug annotations and locations in rendered markup.

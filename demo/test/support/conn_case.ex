@@ -1,4 +1,4 @@
-defmodule FloatingUIWebWeb.ConnCase do
+defmodule DemoWeb.ConnCase do
   @moduledoc """
   This module defines the test case to be used by
   tests that require setting up a connection.
@@ -11,7 +11,7 @@ defmodule FloatingUIWebWeb.ConnCase do
   we enable the SQL sandbox, so changes done to the database
   are reverted at the end of every test. If you are using
   PostgreSQL, you can even run database tests asynchronously
-  by setting `use FloatingUIWebWeb.ConnCase, async: true`, although
+  by setting `use DemoWeb.ConnCase, async: true`, although
   this option is not recommended for other databases.
   """
 
@@ -19,15 +19,14 @@ defmodule FloatingUIWebWeb.ConnCase do
 
   using do
     quote do
+      use DemoWeb, :verified_routes
+      import DemoWeb.ConnCase
+      import Phoenix.ConnTest
+      import Plug.Conn
       # The default endpoint for testing
-      @endpoint FloatingUIWebWeb.Endpoint
-
-      use FloatingUIWebWeb, :verified_routes
+      @endpoint DemoWeb.Endpoint
 
       # Import conveniences for testing with connections
-      import Plug.Conn
-      import Phoenix.ConnTest
-      import FloatingUIWebWeb.ConnCase
     end
   end
 

@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "@floating-ui/dom": "^1.7.4",
+    "@types/phoenix_live_view": "^1.0.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.8.0"
+  }
+}

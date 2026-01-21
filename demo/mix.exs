@@ -1,11 +1,11 @@
-defmodule FloatingUIWeb.MixProject do
+defmodule Demo.MixProject do
   use Mix.Project
 
   def project do
     [
-      app: :ex_floating_ui_web,
+      app: :demo,
       version: "0.1.0",
-      elixir: "~> 1.15",
+      elixir: "~> 1.19.5",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
@@ -20,7 +20,7 @@ defmodule FloatingUIWeb.MixProject do
   # Type `mix help compile.app` for more information.
   def application do
     [
-      mod: {FloatingUIWeb.Application, []},
+      mod: {Demo.Application, []},
       extra_applications: [:logger, :runtime_tools]
     ]
   end
@@ -40,6 +40,7 @@ defmodule FloatingUIWeb.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
+      {:ex_floating_ui, path: "..", runtime: false},
       {:phoenix, "~> 1.8.3"},
       {:phoenix_html, "~> 4.1"},
       {:phoenix_live_reload, "~> 1.2", only: :dev},
@@ -48,18 +49,22 @@ defmodule FloatingUIWeb.MixProject do
       {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
       {:tailwind, "~> 0.3", runtime: Mix.env() == :dev},
       {:heroicons,
-       github: "tailwindlabs/heroicons",
-       tag: "v2.2.0",
-       sparse: "optimized",
-       app: false,
-       compile: false,
-       depth: 1},
+       github: "tailwindlabs/heroicons", tag: "v2.2.0", sparse: "optimized", app: false, compile: false, depth: 1},
       {:telemetry_metrics, "~> 1.0"},
       {:telemetry_poller, "~> 1.0"},
       {:gettext, "~> 1.0"},
       {:jason, "~> 1.2"},
       {:dns_cluster, "~> 0.2.0"},
-      {:bandit, "~> 1.5"}
+      {:bandit, "~> 1.5"},
+
+      # Style & Linting
+      {:ex_check, "~> 0.14.0", only: :dev, runtime: false},
+      {:credo, ">= 0.0.0", only: [:dev], runtime: false},
+      {:styler, "~> 1.10", only: [:dev, :test], runtime: false},
+      {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
+      {:doctor, ">= 0.0.0", only: [:dev], runtime: false},
+      {:sobelow, ">= 0.0.0", only: [:dev], runtime: false},
+      {:mix_audit, ">= 0.0.0", only: [:dev], runtime: false}
     ]
   end
 
@@ -73,10 +78,10 @@ defmodule FloatingUIWeb.MixProject do
     [
       setup: ["deps.get", "assets.setup", "assets.build"],
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
-      "assets.build": ["compile", "tailwind ex_floating_ui_web", "esbuild ex_floating_ui_web"],
+      "assets.build": ["compile", "tailwind demo", "esbuild demo"],
       "assets.deploy": [
-        "tailwind ex_floating_ui_web --minify",
-        "esbuild ex_floating_ui_web --minify",
+        "tailwind demo --minify",
+        "esbuild demo --minify",
         "phx.digest"
       ],
       precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]
