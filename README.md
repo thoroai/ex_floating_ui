@@ -21,3 +21,10 @@ import ex_floating_ui from "ex_floating_ui";
 
 let liveSocket = new LiveSocket("/live", Socket, { hooks: { ...ex_floating_ui } });
 ```
+
+You must add the components to your Tailwind `app.css`.
+
+```css
+@import "tailwindcss";
+@source "../deps/ex_floating_ui/lib/ex_floating_ui.ex"
+```
