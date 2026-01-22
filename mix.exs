@@ -88,6 +88,8 @@ defmodule FloatingUI.MixProject do
     priv
     lib
     mix.exs
+    package.json
+    priv/static/ex_floating_ui.min.js
     """
   end
 
