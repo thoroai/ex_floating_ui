@@ -1,5 +1,10 @@
 # FloatingUI
 
+> [!IMPORTANT]
+> This library is not affiliated with the [FloatingUI](https://floating-ui.com) project.
+> FloatingUI supports frameworks like Vue and React, but not Phoenix, so this library is
+> to bring FloatingUI in to the wonderful world of Elixir and Phoenix.
+
 ## Features
 
 ## Installation
