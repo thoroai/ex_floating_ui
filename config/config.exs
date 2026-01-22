@@ -2,7 +2,7 @@ import Config
 
 esbuild = fn args ->
   [
-    args: ~w(./js/ex_floating_ui.js --bundle) ++ args,
+    args: ~w(./js/ex_floating_ui --bundle) ++ args,
     cd: Path.expand("../assets", __DIR__),
     env: %{"NODE_PATH" => Path.expand("../deps", __DIR__)}
   ]
