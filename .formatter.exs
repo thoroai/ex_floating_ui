@@ -1,5 +1,5 @@
 [
   import_deps: [:phoenix],
   plugins: [Phoenix.LiveView.HTMLFormatter, Styler],
-  inputs: ["*.{heex,ex,exs}", "{config,lib,test,demo}/**/*.{heex,ex,exs}"]
+  inputs: ["*.{heex,ex,exs}", "{config,lib,test}/**/*.{heex,ex,exs}", "demo/{config,lib,test}/**/*.{heex,ex,exs}"]
 ]
