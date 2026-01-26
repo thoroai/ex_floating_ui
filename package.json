@@ -1,8 +1,20 @@
 {
-    "name": "ex_floating_ui",
-    "version": "0.1.0",
-    "description": "JS to integrate FloatingUI with Phoenix components.",
-    "main": "priv/static/ex_floating_ui.min.js",
-    "repository": "git@github.com:thoroai/ex_floating_ui.git",
-    "author": "Alexander Cherry <acherry@thoro.ai>"
+  "name": "ex_floating_ui",
+  "version": "0.1.0",
+  "description": "JS to integrate FloatingUI with Phoenix components.",
+  "private": true,
+  "module": "priv/static/ex_floating_ui.esm.js",
+  "main": "priv/static/ex_floating_ui.cjs.js",
+  "exports": {
+    "import": "priv/static/ex_floating_ui.esm.js",
+    "require": "priv/static/ex_floating_ui.cjs.js"
+  },
+  "repository": "git@github.com:thoroai/ex_floating_ui.git",
+  "author": "Alexander Cherry <acherry@thoro.ai>",
+  "files": [
+    "README.md",
+    "package.json",
+    "priv/static/**",
+    "assets/js/**"
+  ]
 }
