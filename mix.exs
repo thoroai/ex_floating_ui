@@ -97,6 +97,7 @@ defmodule FloatingUI.MixProject do
     mix.exs
     package.json
     priv/static/ex_floating_ui.min.js
+    assets/css/ex_floating_ui.css
     """
   end
 
