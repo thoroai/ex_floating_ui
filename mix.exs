@@ -107,6 +107,7 @@ defmodule FloatingUI.MixProject do
   defp aliases do
     [
       setup: ["deps.get", "assets.setup", "assets.build"],
+      demo: ["cmd --cd demo mix do deps.get + phx.server"],
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
       "assets.build": [
         "compile",
