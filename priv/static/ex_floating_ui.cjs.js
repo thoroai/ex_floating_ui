@@ -19,7 +19,9 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // js/ex_floating_ui.js
 var ex_floating_ui_exports = {};
 __export(ex_floating_ui_exports, {
-  default: () => ex_floating_ui_default
+  FloatingUIHook: () => FloatingUIHook,
+  default: () => ex_floating_ui_default,
+  strandedByHover: () => strandedByHover
 });
 module.exports = __toCommonJS(ex_floating_ui_exports);
 
@@ -37,10 +39,6 @@ var oppositeSideMap = {
   right: "left",
   bottom: "top",
   top: "bottom"
-};
-var oppositeAlignmentMap = {
-  start: "end",
-  end: "start"
 };
 function clamp(start, value, end) {
   return max(start, min(value, end));
@@ -60,9 +58,9 @@ function getOppositeAxis(axis) {
 function getAxisLength(axis) {
   return axis === "y" ? "height" : "width";
 }
-var yAxisSides = /* @__PURE__ */ new Set(["top", "bottom"]);
 function getSideAxis(placement) {
-  return yAxisSides.has(getSide(placement)) ? "y" : "x";
+  const firstChar = placement[0];
+  return firstChar === "t" || firstChar === "b" ? "y" : "x";
 }
 function getAlignmentAxis(placement) {
   return getOppositeAxis(getSideAxis(placement));
@@ -85,7 +83,7 @@ function getExpandedPlacements(placement) {
   return [getOppositeAlignmentPlacement(placement), oppositePlacement, getOppositeAlignmentPlacement(oppositePlacement)];
 }
 function getOppositeAlignmentPlacement(placement) {
-  return placement.replace(/start|end/g, (alignment) => oppositeAlignmentMap[alignment]);
+  return placement.includes("start") ? placement.replace("start", "end") : placement.replace("end", "start");
 }
 var lrPlacement = ["left", "right"];
 var rlPlacement = ["right", "left"];
@@ -116,15 +114,16 @@ function getOppositeAxisPlacements(placement, flipAlignment, direction, rtl) {
   return list;
 }
 function getOppositePlacement(placement) {
-  return placement.replace(/left|right|bottom|top/g, (side) => oppositeSideMap[side]);
+  const side = getSide(placement);
+  return oppositeSideMap[side] + placement.slice(side.length);
 }
 function expandPaddingObject(padding) {
+  var _padding$top, _padding$right, _padding$bottom, _padding$left;
   return {
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    ...padding
+    top: (_padding$top = padding.top) != null ? _padding$top : 0,
+    right: (_padding$right = padding.right) != null ? _padding$right : 0,
+    bottom: (_padding$bottom = padding.bottom) != null ? _padding$bottom : 0,
+    left: (_padding$left = padding.left) != null ? _padding$left : 0
   };
 }
 function getPaddingObject(padding) {
@@ -200,99 +199,12 @@ function computeCoordsFromPlacement(_ref, placement, rtl) {
         y: reference.y
       };
   }
-  switch (getAlignment(placement)) {
-    case "start":
-      coords[alignmentAxis] -= commonAlign * (rtl && isVertical ? -1 : 1);
-      break;
-    case "end":
-      coords[alignmentAxis] += commonAlign * (rtl && isVertical ? -1 : 1);
-      break;
+  const alignment = getAlignment(placement);
+  if (alignment) {
+    coords[alignmentAxis] += commonAlign * (alignment === "end" ? 1 : -1) * (rtl && isVertical ? -1 : 1);
   }
   return coords;
 }
-var computePosition = async (reference, floating, config) => {
-  const {
-    placement = "bottom",
-    strategy = "absolute",
-    middleware = [],
-    platform: platform2
-  } = config;
-  const validMiddleware = middleware.filter(Boolean);
-  const rtl = await (platform2.isRTL == null ? void 0 : platform2.isRTL(floating));
-  let rects = await platform2.getElementRects({
-    reference,
-    floating,
-    strategy
-  });
-  let {
-    x,
-    y
-  } = computeCoordsFromPlacement(rects, placement, rtl);
-  let statefulPlacement = placement;
-  let middlewareData = {};
-  let resetCount = 0;
-  for (let i = 0; i < validMiddleware.length; i++) {
-    const {
-      name,
-      fn
-    } = validMiddleware[i];
-    const {
-      x: nextX,
-      y: nextY,
-      data,
-      reset
-    } = await fn({
-      x,
-      y,
-      initialPlacement: placement,
-      placement: statefulPlacement,
-      strategy,
-      middlewareData,
-      rects,
-      platform: platform2,
-      elements: {
-        reference,
-        floating
-      }
-    });
-    x = nextX != null ? nextX : x;
-    y = nextY != null ? nextY : y;
-    middlewareData = {
-      ...middlewareData,
-      [name]: {
-        ...middlewareData[name],
-        ...data
-      }
-    };
-    if (reset && resetCount <= 50) {
-      resetCount++;
-      if (typeof reset === "object") {
-        if (reset.placement) {
-          statefulPlacement = reset.placement;
-        }
-        if (reset.rects) {
-          rects = reset.rects === true ? await platform2.getElementRects({
-            reference,
-            floating,
-            strategy
-          }) : reset.rects;
-        }
-        ({
-          x,
-          y
-        } = computeCoordsFromPlacement(rects, statefulPlacement, rtl));
-      }
-      i = -1;
-    }
-  }
-  return {
-    x,
-    y,
-    placement: statefulPlacement,
-    strategy,
-    middlewareData
-  };
-};
 async function detectOverflow(state, options) {
   var _await$platform$isEle;
   if (options === void 0) {
@@ -329,10 +241,7 @@ async function detectOverflow(state, options) {
     height: rects.floating.height
   } : rects.reference;
   const offsetParent = await (platform2.getOffsetParent == null ? void 0 : platform2.getOffsetParent(elements.floating));
-  const offsetScale = await (platform2.isElement == null ? void 0 : platform2.isElement(offsetParent)) ? await (platform2.getScale == null ? void 0 : platform2.getScale(offsetParent)) || {
-    x: 1,
-    y: 1
-  } : {
+  const offsetScale = await (platform2.isElement == null ? void 0 : platform2.isElement(offsetParent)) && await (platform2.getScale == null ? void 0 : platform2.getScale(offsetParent)) || {
     x: 1,
     y: 1
   };
@@ -349,6 +258,94 @@ async function detectOverflow(state, options) {
     right: (elementClientRect.right - clippingClientRect.right + paddingObject.right) / offsetScale.x
   };
 }
+var MAX_RESET_COUNT = 50;
+var computePosition = async (reference, floating, config) => {
+  const {
+    placement = "bottom",
+    strategy = "absolute",
+    middleware = [],
+    platform: platform2
+  } = config;
+  const platformWithDetectOverflow = platform2.detectOverflow ? platform2 : {
+    ...platform2,
+    detectOverflow
+  };
+  const rtl = await (platform2.isRTL == null ? void 0 : platform2.isRTL(floating));
+  let rects = await platform2.getElementRects({
+    reference,
+    floating,
+    strategy
+  });
+  let {
+    x,
+    y
+  } = computeCoordsFromPlacement(rects, placement, rtl);
+  let statefulPlacement = placement;
+  let resetCount = 0;
+  const middlewareData = {};
+  for (let i = 0; i < middleware.length; i++) {
+    const currentMiddleware = middleware[i];
+    if (!currentMiddleware) {
+      continue;
+    }
+    const {
+      name,
+      fn
+    } = currentMiddleware;
+    const {
+      x: nextX,
+      y: nextY,
+      data,
+      reset
+    } = await fn({
+      x,
+      y,
+      initialPlacement: placement,
+      placement: statefulPlacement,
+      strategy,
+      middlewareData,
+      rects,
+      platform: platformWithDetectOverflow,
+      elements: {
+        reference,
+        floating
+      }
+    });
+    x = nextX != null ? nextX : x;
+    y = nextY != null ? nextY : y;
+    middlewareData[name] = {
+      ...middlewareData[name],
+      ...data
+    };
+    if (reset && resetCount < MAX_RESET_COUNT) {
+      resetCount++;
+      if (typeof reset === "object") {
+        if (reset.placement) {
+          statefulPlacement = reset.placement;
+        }
+        if (reset.rects) {
+          rects = reset.rects === true ? await platform2.getElementRects({
+            reference,
+            floating,
+            strategy
+          }) : reset.rects;
+        }
+        ({
+          x,
+          y
+        } = computeCoordsFromPlacement(rects, statefulPlacement, rtl));
+      }
+      i = -1;
+    }
+  }
+  return {
+    x,
+    y,
+    placement: statefulPlacement,
+    strategy,
+    middlewareData
+  };
+};
 var arrow = (options) => ({
   name: "arrow",
   options,
@@ -392,12 +389,11 @@ var arrow = (options) => ({
     const largestPossiblePadding = clientSize / 2 - arrowDimensions[length] / 2 - 1;
     const minPadding = min(paddingObject[minProp], largestPossiblePadding);
     const maxPadding = min(paddingObject[maxProp], largestPossiblePadding);
-    const min$1 = minPadding;
     const max2 = clientSize - arrowDimensions[length] - maxPadding;
     const center = clientSize / 2 - arrowDimensions[length] / 2 + centerToReference;
-    const offset3 = clamp(min$1, center, max2);
-    const shouldAddOffset = !middlewareData.arrow && getAlignment(placement) != null && center !== offset3 && rects.reference[length] / 2 - (center < min$1 ? minPadding : maxPadding) - arrowDimensions[length] / 2 < 0;
-    const alignmentOffset = shouldAddOffset ? center < min$1 ? center - min$1 : center - max2 : 0;
+    const offset3 = clamp(minPadding, center, max2);
+    const shouldAddOffset = !middlewareData.arrow && getAlignment(placement) != null && center !== offset3 && rects.reference[length] / 2 - (center < minPadding ? minPadding : maxPadding) - arrowDimensions[length] / 2 < 0;
+    const alignmentOffset = shouldAddOffset ? center < minPadding ? center - minPadding : center - max2 : 0;
     return {
       [axis]: coords[axis] + alignmentOffset,
       data: {
@@ -450,7 +446,7 @@ var flip = function(options) {
         fallbackPlacements.push(...getOppositeAxisPlacements(initialPlacement, flipAlignment, fallbackAxisSideDirection, rtl));
       }
       const placements2 = [initialPlacement, ...fallbackPlacements];
-      const overflow = await detectOverflow(state, detectOverflowOptions);
+      const overflow = await platform2.detectOverflow(state, detectOverflowOptions);
       const overflows = [];
       let overflowsData = ((_middlewareData$flip = middlewareData.flip) == null ? void 0 : _middlewareData$flip.overflows) || [];
       if (checkMainAxis) {
@@ -599,7 +595,8 @@ var shift = function(options) {
       const {
         x,
         y,
-        placement
+        placement,
+        platform: platform2
       } = state;
       const {
         mainAxis: checkMainAxis = true,
@@ -622,24 +619,17 @@ var shift = function(options) {
         x,
         y
       };
-      const overflow = await detectOverflow(state, detectOverflowOptions);
-      const crossAxis = getSideAxis(getSide(placement));
+      const overflow = await platform2.detectOverflow(state, detectOverflowOptions);
+      const crossAxis = getSideAxis(placement);
       const mainAxis = getOppositeAxis(crossAxis);
       let mainAxisCoord = coords[mainAxis];
       let crossAxisCoord = coords[crossAxis];
+      const clampCoord = (axis, coord) => clamp(coord + overflow[axis === "y" ? "top" : "left"], coord, coord - overflow[axis === "y" ? "bottom" : "right"]);
       if (checkMainAxis) {
-        const minSide = mainAxis === "y" ? "top" : "left";
-        const maxSide = mainAxis === "y" ? "bottom" : "right";
-        const min2 = mainAxisCoord + overflow[minSide];
-        const max2 = mainAxisCoord - overflow[maxSide];
-        mainAxisCoord = clamp(min2, mainAxisCoord, max2);
+        mainAxisCoord = clampCoord(mainAxis, mainAxisCoord);
       }
       if (checkCrossAxis) {
-        const minSide = crossAxis === "y" ? "top" : "left";
-        const maxSide = crossAxis === "y" ? "bottom" : "right";
-        const min2 = crossAxisCoord + overflow[minSide];
-        const max2 = crossAxisCoord - overflow[maxSide];
-        crossAxisCoord = clamp(min2, crossAxisCoord, max2);
+        crossAxisCoord = clampCoord(crossAxis, crossAxisCoord);
       }
       const limitedCoords = limiter.fn({
         ...state,
@@ -703,7 +693,6 @@ function isShadowRoot(value) {
   }
   return value instanceof ShadowRoot || value instanceof getWindow(value).ShadowRoot;
 }
-var invalidOverflowDisplayValues = /* @__PURE__ */ new Set(["inline", "contents"]);
 function isOverflowElement(element) {
   const {
     overflow,
@@ -711,29 +700,31 @@ function isOverflowElement(element) {
     overflowY,
     display
   } = getComputedStyle2(element);
-  return /auto|scroll|overlay|hidden|clip/.test(overflow + overflowY + overflowX) && !invalidOverflowDisplayValues.has(display);
+  return /auto|scroll|overlay|hidden|clip/.test(overflow + overflowY + overflowX) && display !== "inline" && display !== "contents";
 }
-var tableElements = /* @__PURE__ */ new Set(["table", "td", "th"]);
 function isTableElement(element) {
-  return tableElements.has(getNodeName(element));
+  return /^(table|td|th)$/.test(getNodeName(element));
 }
-var topLayerSelectors = [":popover-open", ":modal"];
 function isTopLayer(element) {
-  return topLayerSelectors.some((selector) => {
-    try {
-      return element.matches(selector);
-    } catch (_e) {
-      return false;
+  try {
+    if (element.matches(":popover-open")) {
+      return true;
     }
-  });
+  } catch (_e) {
+  }
+  try {
+    return element.matches(":modal");
+  } catch (_e) {
+    return false;
+  }
 }
-var transformProperties = ["transform", "translate", "scale", "rotate", "perspective"];
-var willChangeValues = ["transform", "translate", "scale", "rotate", "perspective", "filter"];
-var containValues = ["paint", "layout", "strict", "content"];
+var willChangeRe = /transform|translate|scale|rotate|perspective|filter/;
+var containRe = /paint|layout|strict|content/;
+var isNotNone = (value) => !!value && value !== "none";
+var isWebKitValue;
 function isContainingBlock(elementOrCss) {
-  const webkit = isWebKit();
   const css = isElement(elementOrCss) ? getComputedStyle2(elementOrCss) : elementOrCss;
-  return transformProperties.some((value) => css[value] ? css[value] !== "none" : false) || (css.containerType ? css.containerType !== "normal" : false) || !webkit && (css.backdropFilter ? css.backdropFilter !== "none" : false) || !webkit && (css.filter ? css.filter !== "none" : false) || willChangeValues.some((value) => (css.willChange || "").includes(value)) || containValues.some((value) => (css.contain || "").includes(value));
+  return isNotNone(css.transform) || isNotNone(css.translate) || isNotNone(css.scale) || isNotNone(css.rotate) || isNotNone(css.perspective) || !isWebKit() && (isNotNone(css.backdropFilter) || isNotNone(css.filter)) || willChangeRe.test(css.willChange || "") || containRe.test(css.contain || "");
 }
 function getContainingBlock(element) {
   let currentNode = getParentNode(element);
@@ -748,12 +739,13 @@ function getContainingBlock(element) {
   return null;
 }
 function isWebKit() {
-  if (typeof CSS === "undefined" || !CSS.supports) return false;
-  return CSS.supports("-webkit-backdrop-filter", "none");
+  if (isWebKitValue == null) {
+    isWebKitValue = typeof CSS !== "undefined" && CSS.supports && CSS.supports("-webkit-backdrop-filter", "none");
+  }
+  return isWebKitValue;
 }
-var lastTraversableNodeNames = /* @__PURE__ */ new Set(["html", "body", "#document"]);
 function isLastTraversableNode(node) {
-  return lastTraversableNodeNames.has(getNodeName(node));
+  return /^(html|body|#document)$/.test(getNodeName(node));
 }
 function getComputedStyle2(element) {
   return getWindow(element).getComputedStyle(element);
@@ -786,7 +778,7 @@ function getParentNode(node) {
 function getNearestOverflowAncestor(node) {
   const parentNode = getParentNode(node);
   if (isLastTraversableNode(parentNode)) {
-    return node.ownerDocument ? node.ownerDocument.body : node.body;
+    return (node.ownerDocument || node).body;
   }
   if (isHTMLElement(parentNode) && isOverflowElement(parentNode)) {
     return parentNode;
@@ -807,8 +799,9 @@ function getOverflowAncestors(node, list, traverseIframes) {
   if (isBody) {
     const frameElement = getFrameElement(win);
     return list.concat(win, win.visualViewport || [], isOverflowElement(scrollableAncestor) ? scrollableAncestor : [], frameElement && traverseIframes ? getOverflowAncestors(frameElement) : []);
+  } else {
+    return list.concat(scrollableAncestor, getOverflowAncestors(scrollableAncestor, [], traverseIframes));
   }
-  return list.concat(scrollableAncestor, getOverflowAncestors(scrollableAncestor, [], traverseIframes));
 }
 function getFrameElement(win) {
   return win.parent && Object.getPrototypeOf(win.parent) ? win.frameElement : null;
@@ -875,10 +868,7 @@ function shouldAddVisualOffsets(element, isFixed, floatingOffsetParent) {
   if (isFixed === void 0) {
     isFixed = false;
   }
-  if (!floatingOffsetParent || isFixed && floatingOffsetParent !== getWindow(element)) {
-    return false;
-  }
-  return isFixed;
+  return !!floatingOffsetParent && isFixed && floatingOffsetParent === getWindow(element);
 }
 function getBoundingClientRect(element, includeScale, isFixedStrategy, offsetParent) {
   if (includeScale === void 0) {
@@ -904,12 +894,12 @@ function getBoundingClientRect(element, includeScale, isFixedStrategy, offsetPar
   let y = (clientRect.top + visualOffsets.y) / scale.y;
   let width = clientRect.width / scale.x;
   let height = clientRect.height / scale.y;
-  if (domElement) {
+  if (domElement && offsetParent) {
     const win = getWindow(domElement);
-    const offsetWin = offsetParent && isElement(offsetParent) ? getWindow(offsetParent) : offsetParent;
+    const offsetWin = isElement(offsetParent) ? getWindow(offsetParent) : offsetParent;
     let currentWin = win;
     let currentIFrame = getFrameElement(currentWin);
-    while (currentIFrame && offsetParent && offsetWin !== currentWin) {
+    while (currentIFrame && offsetWin !== currentWin) {
       const iframeScale = getScale(currentIFrame);
       const iframeRect = currentIFrame.getBoundingClientRect();
       const css = getComputedStyle2(currentIFrame);
@@ -968,11 +958,11 @@ function convertOffsetParentRelativeRectToViewportRelativeRect(_ref) {
   let scale = createCoords(1);
   const offsets = createCoords(0);
   const isOffsetParentAnElement = isHTMLElement(offsetParent);
-  if (isOffsetParentAnElement || !isOffsetParentAnElement && !isFixed) {
+  if (isOffsetParentAnElement || !isFixed) {
     if (getNodeName(offsetParent) !== "body" || isOverflowElement(documentElement)) {
       scroll = getNodeScroll(offsetParent);
     }
-    if (isHTMLElement(offsetParent)) {
+    if (isOffsetParentAnElement) {
       const offsetRect = getBoundingClientRect(offsetParent);
       scale = getScale(offsetParent);
       offsets.x = offsetRect.x + offsetParent.clientLeft;
@@ -988,15 +978,14 @@ function convertOffsetParentRelativeRectToViewportRelativeRect(_ref) {
   };
 }
 function getClientRects(element) {
-  return Array.from(element.getClientRects());
+  return element.getClientRects ? Array.from(element.getClientRects()) : [];
 }
-function getDocumentRect(element) {
-  const html = getDocumentElement(element);
-  const scroll = getNodeScroll(element);
-  const body = element.ownerDocument.body;
+function getDocumentRect(html) {
+  const scroll = getNodeScroll(html);
+  const body = html.ownerDocument.body;
   const width = max(html.scrollWidth, html.clientWidth, body.scrollWidth, body.clientWidth);
   const height = max(html.scrollHeight, html.clientHeight, body.scrollHeight, body.clientHeight);
-  let x = -scroll.scrollLeft + getWindowScrollBarX(element);
+  let x = -scroll.scrollLeft + getWindowScrollBarX(html);
   const y = -scroll.scrollTop;
   if (getComputedStyle2(body).direction === "rtl") {
     x += max(html.clientWidth, body.clientWidth) - width;
@@ -1009,7 +998,11 @@ function getDocumentRect(element) {
   };
 }
 var SCROLLBAR_MAX = 25;
-function getViewportRect(element, strategy) {
+function getViewportRect(element, strategy, rootBoundary) {
+  if (rootBoundary === void 0) {
+    rootBoundary = "viewport";
+  }
+  const isLayoutViewport = rootBoundary === "layoutViewport";
   const win = getWindow(element);
   const html = getDocumentElement(element);
   const visualViewport = win.visualViewport;
@@ -1018,12 +1011,19 @@ function getViewportRect(element, strategy) {
   let x = 0;
   let y = 0;
   if (visualViewport) {
-    width = visualViewport.width;
-    height = visualViewport.height;
-    const visualViewportBased = isWebKit();
-    if (!visualViewportBased || visualViewportBased && strategy === "fixed") {
-      x = visualViewport.offsetLeft;
-      y = visualViewport.offsetTop;
+    const layoutRelativeClientCoords = !isWebKit() || strategy === "fixed";
+    if (isLayoutViewport) {
+      if (!layoutRelativeClientCoords) {
+        x = -visualViewport.offsetLeft;
+        y = -visualViewport.offsetTop;
+      }
+    } else {
+      width = visualViewport.width;
+      height = visualViewport.height;
+      if (layoutRelativeClientCoords) {
+        x = visualViewport.offsetLeft;
+        y = visualViewport.offsetTop;
+      }
     }
   }
   const windowScrollbarX = getWindowScrollBarX(html);
@@ -1032,12 +1032,11 @@ function getViewportRect(element, strategy) {
     const body = doc.body;
     const bodyStyles = getComputedStyle(body);
     const bodyMarginInline = doc.compatMode === "CSS1Compat" ? parseFloat(bodyStyles.marginLeft) + parseFloat(bodyStyles.marginRight) || 0 : 0;
-    const clippingStableScrollbarWidth = Math.abs(html.clientWidth - body.clientWidth - bodyMarginInline);
-    if (clippingStableScrollbarWidth <= SCROLLBAR_MAX) {
-      width -= clippingStableScrollbarWidth;
+    const reservedWidth = Math.abs(html.clientWidth - body.clientWidth - bodyMarginInline);
+    const gutter = getComputedStyle(html).scrollbarGutter === "stable both-edges" ? reservedWidth / 2 : reservedWidth;
+    if (gutter <= SCROLLBAR_MAX) {
+      width -= gutter;
     }
-  } else if (windowScrollbarX <= SCROLLBAR_MAX) {
-    width += windowScrollbarX;
   }
   return {
     width,
@@ -1046,12 +1045,11 @@ function getViewportRect(element, strategy) {
     y
   };
 }
-var absoluteOrFixed = /* @__PURE__ */ new Set(["absolute", "fixed"]);
 function getInnerBoundingClientRect(element, strategy) {
   const clientRect = getBoundingClientRect(element, true, strategy === "fixed");
   const top = clientRect.top + element.clientTop;
   const left = clientRect.left + element.clientLeft;
-  const scale = isHTMLElement(element) ? getScale(element) : createCoords(1);
+  const scale = getScale(element);
   const width = element.clientWidth * scale.x;
   const height = element.clientHeight * scale.y;
   const x = left * scale.x;
@@ -1065,8 +1063,8 @@ function getInnerBoundingClientRect(element, strategy) {
 }
 function getClientRectFromClippingAncestor(element, clippingAncestor, strategy) {
   let rect;
-  if (clippingAncestor === "viewport") {
-    rect = getViewportRect(element, strategy);
+  if (clippingAncestor === "viewport" || clippingAncestor === "layoutViewport") {
+    rect = getViewportRect(element, strategy, clippingAncestor);
   } else if (clippingAncestor === "document") {
     rect = getDocumentRect(getDocumentElement(element));
   } else if (isElement(clippingAncestor)) {
@@ -1082,33 +1080,24 @@ function getClientRectFromClippingAncestor(element, clippingAncestor, strategy) 
   }
   return rectToClientRect(rect);
 }
-function hasFixedPositionAncestor(element, stopNode) {
-  const parentNode = getParentNode(element);
-  if (parentNode === stopNode || !isElement(parentNode) || isLastTraversableNode(parentNode)) {
-    return false;
-  }
-  return getComputedStyle2(parentNode).position === "fixed" || hasFixedPositionAncestor(parentNode, stopNode);
-}
 function getClippingElementAncestors(element, cache) {
   const cachedResult = cache.get(element);
   if (cachedResult) {
     return cachedResult;
   }
   let result = getOverflowAncestors(element, [], false).filter((el) => isElement(el) && getNodeName(el) !== "body");
-  let currentContainingBlockComputedStyle = null;
+  let lastKeptComputedStyle = null;
   const elementIsFixed = getComputedStyle2(element).position === "fixed";
   let currentNode = elementIsFixed ? getParentNode(element) : element;
   while (isElement(currentNode) && !isLastTraversableNode(currentNode)) {
     const computedStyle = getComputedStyle2(currentNode);
     const currentNodeIsContaining = isContainingBlock(currentNode);
-    if (!currentNodeIsContaining && computedStyle.position === "fixed") {
-      currentContainingBlockComputedStyle = null;
-    }
-    const shouldDropCurrentNode = elementIsFixed ? !currentNodeIsContaining && !currentContainingBlockComputedStyle : !currentNodeIsContaining && computedStyle.position === "static" && !!currentContainingBlockComputedStyle && absoluteOrFixed.has(currentContainingBlockComputedStyle.position) || isOverflowElement(currentNode) && !currentNodeIsContaining && hasFixedPositionAncestor(element, currentNode);
+    const lastPosition = lastKeptComputedStyle ? lastKeptComputedStyle.position : elementIsFixed ? "fixed" : "";
+    const shouldDropCurrentNode = !currentNodeIsContaining && (lastPosition === "fixed" || lastPosition === "absolute" && computedStyle.position === "static");
     if (shouldDropCurrentNode) {
       result = result.filter((ancestor) => ancestor !== currentNode);
     } else {
-      currentContainingBlockComputedStyle = computedStyle;
+      lastKeptComputedStyle = computedStyle;
     }
     currentNode = getParentNode(currentNode);
   }
@@ -1124,20 +1113,23 @@ function getClippingRect(_ref) {
   } = _ref;
   const elementClippingAncestors = boundary === "clippingAncestors" ? isTopLayer(element) ? [] : getClippingElementAncestors(element, this._c) : [].concat(boundary);
   const clippingAncestors = [...elementClippingAncestors, rootBoundary];
-  const firstClippingAncestor = clippingAncestors[0];
-  const clippingRect = clippingAncestors.reduce((accRect, clippingAncestor) => {
-    const rect = getClientRectFromClippingAncestor(element, clippingAncestor, strategy);
-    accRect.top = max(rect.top, accRect.top);
-    accRect.right = min(rect.right, accRect.right);
-    accRect.bottom = min(rect.bottom, accRect.bottom);
-    accRect.left = max(rect.left, accRect.left);
-    return accRect;
-  }, getClientRectFromClippingAncestor(element, firstClippingAncestor, strategy));
+  const firstRect = getClientRectFromClippingAncestor(element, clippingAncestors[0], strategy);
+  let top = firstRect.top;
+  let right = firstRect.right;
+  let bottom = firstRect.bottom;
+  let left = firstRect.left;
+  for (let i = 1; i < clippingAncestors.length; i++) {
+    const rect = getClientRectFromClippingAncestor(element, clippingAncestors[i], strategy);
+    top = max(rect.top, top);
+    right = min(rect.right, right);
+    bottom = min(rect.bottom, bottom);
+    left = max(rect.left, left);
+  }
   return {
-    width: clippingRect.right - clippingRect.left,
-    height: clippingRect.bottom - clippingRect.top,
-    x: clippingRect.left,
-    y: clippingRect.top
+    width: right - left,
+    height: bottom - top,
+    x: left,
+    y: top
   };
 }
 function getDimensions(element) {
@@ -1160,10 +1152,7 @@ function getRectRelativeToOffsetParent(element, offsetParent, strategy) {
     scrollTop: 0
   };
   const offsets = createCoords(0);
-  function setLeftRTLScrollbarOffset() {
-    offsets.x = getWindowScrollBarX(documentElement);
-  }
-  if (isOffsetParentAnElement || !isOffsetParentAnElement && !isFixed) {
+  if (isOffsetParentAnElement || !isFixed) {
     if (getNodeName(offsetParent) !== "body" || isOverflowElement(documentElement)) {
       scroll = getNodeScroll(offsetParent);
     }
@@ -1171,12 +1160,10 @@ function getRectRelativeToOffsetParent(element, offsetParent, strategy) {
       const offsetRect = getBoundingClientRect(offsetParent, true, isFixed, offsetParent);
       offsets.x = offsetRect.x + offsetParent.clientLeft;
       offsets.y = offsetRect.y + offsetParent.clientTop;
-    } else if (documentElement) {
-      setLeftRTLScrollbarOffset();
     }
   }
-  if (isFixed && !isOffsetParentAnElement && documentElement) {
-    setLeftRTLScrollbarOffset();
+  if (!isOffsetParentAnElement && documentElement) {
+    offsets.x = getWindowScrollBarX(documentElement);
   }
   const htmlOffset = documentElement && !isOffsetParentAnElement && !isFixed ? getHTMLOffset(documentElement, scroll) : createCoords(0);
   const x = rect.left + scroll.scrollLeft - offsets.x - htmlOffset.x;
@@ -1260,7 +1247,7 @@ var platform = {
 function rectsAreEqual(a, b) {
   return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
-function observeMove(element, onMove) {
+function observeMove(element, onMove, ancestorResize) {
   let io = null;
   let timeoutId;
   const root = getDocumentElement(element);
@@ -1303,6 +1290,9 @@ function observeMove(element, onMove) {
     let isFirstUpdate = true;
     function handleObserve(entries) {
       const ratio = entries[0].intersectionRatio;
+      if (!rectsAreEqual(elementRectForRootMargin, element.getBoundingClientRect())) {
+        return refresh();
+      }
       if (ratio !== threshold) {
         if (!isFirstUpdate) {
           return refresh();
@@ -1314,9 +1304,6 @@ function observeMove(element, onMove) {
         } else {
           refresh(false, ratio);
         }
-      }
-      if (ratio === 1 && !rectsAreEqual(elementRectForRootMargin, element.getBoundingClientRect())) {
-        refresh();
       }
       isFirstUpdate = false;
     }
@@ -1331,8 +1318,14 @@ function observeMove(element, onMove) {
     }
     io.observe(element);
   }
+  const win = getWindow(element);
+  const handleResize = () => refresh(ancestorResize);
+  win.addEventListener("resize", handleResize);
   refresh(true);
-  return cleanup;
+  return () => {
+    win.removeEventListener("resize", handleResize);
+    cleanup();
+  };
 }
 function autoUpdate(reference, floating, update, options) {
   if (options === void 0) {
@@ -1346,20 +1339,18 @@ function autoUpdate(reference, floating, update, options) {
     animationFrame = false
   } = options;
   const referenceEl = unwrapElement(reference);
-  const ancestors = ancestorScroll || ancestorResize ? [...referenceEl ? getOverflowAncestors(referenceEl) : [], ...getOverflowAncestors(floating)] : [];
+  const ancestors = ancestorScroll || ancestorResize ? [...referenceEl ? getOverflowAncestors(referenceEl) : [], ...floating ? getOverflowAncestors(floating) : []] : [];
   ancestors.forEach((ancestor) => {
-    ancestorScroll && ancestor.addEventListener("scroll", update, {
-      passive: true
-    });
+    ancestorScroll && ancestor.addEventListener("scroll", update);
     ancestorResize && ancestor.addEventListener("resize", update);
   });
-  const cleanupIo = referenceEl && layoutShift ? observeMove(referenceEl, update) : null;
+  const cleanupIo = referenceEl && layoutShift ? observeMove(referenceEl, update, ancestorResize) : null;
   let reobserveFrame = -1;
   let resizeObserver = null;
   if (elementResize) {
     resizeObserver = new ResizeObserver((_ref) => {
       let [firstEntry] = _ref;
-      if (firstEntry && firstEntry.target === referenceEl && resizeObserver) {
+      if (firstEntry && firstEntry.target === referenceEl && resizeObserver && floating) {
         resizeObserver.unobserve(floating);
         cancelAnimationFrame(reobserveFrame);
         reobserveFrame = requestAnimationFrame(() => {
@@ -1372,7 +1363,9 @@ function autoUpdate(reference, floating, update, options) {
     if (referenceEl && !animationFrame) {
       resizeObserver.observe(referenceEl);
     }
-    resizeObserver.observe(floating);
+    if (floating) {
+      resizeObserver.observe(floating);
+    }
   }
   let frameId;
   let prevRefRect = animationFrame ? getBoundingClientRect(reference) : null;
@@ -1408,11 +1401,9 @@ var flip2 = flip;
 var arrow2 = arrow;
 var computePosition2 = (reference, floating, options) => {
   const cache = /* @__PURE__ */ new Map();
-  const mergedOptions = {
-    platform,
-    ...options
-  };
+  const mergedOptions = options != null ? options : {};
   const platformWithCache = {
+    ...platform,
     ...mergedOptions.platform,
     _c: cache
   };
@@ -1434,252 +1425,304 @@ var TRIGGER_EVENTS = [
   "blur"
 ];
 var TRIGGER_ACTIONS = ["show", "hide", "toggle"];
-var ex_floating_ui_default = {
-  FloatingUI: {
-    mounted() {
-      this.el.addEventListener(
-        "configure",
-        (event) => this.configure(event.detail)
-      );
-      this.el.addEventListener(
-        "attachTriggers",
-        (event) => this.attachTriggers(event.detail)
-      );
-      this.el.addEventListener(
-        "detachTriggers",
-        (event) => this.detachTriggers(event.detail)
-      );
-      this.el.addEventListener(
-        "toggle",
-        (event) => this.toggle(event.detail.delay || 0)
-      );
-      this.el.addEventListener(
-        "show",
-        (event) => this.show({ delay: event.detail.delay || 0 })
-      );
-      this.el.addEventListener("hide", () => this.hide());
-      this.cleanupFloatingUI = null;
-      this.active = getComputedStyle(this.el).display !== "none";
-      this.triggers = {};
-      this.target = this.el.dataset.target ? document.querySelector(this.el.dataset.target) : this.el.parentElement;
-      this.currentFrameId = null;
-      this.displayTimeout = null;
-      this.animationProgress = 0;
-      this.animationDuration = 300;
-      this.setAnimatedProperties(0, INITIAL_SCALE);
-    },
-    /**
-     * When the FloatingUI component is updated directly, or has a descendant that updates,
-     * ensure the component remains active and in the same position as it was before the update.
-     */
-    updated() {
-      if (this.active) {
-        this.cleanupFloatingUI();
-        this.show({ animate: false });
-      }
-    },
-    /**
-     * Sets up the floating ui configuration.
-     */
-    configure(config) {
-      this.placement = config.placement;
-      this.middleware = constructMiddleware(this, config.middleware);
-      if (this.active) {
-        this.show();
-      }
-    },
-    /**
-     * Attaches event listeners to ui elements to show, hide, or toggle the floating ui component.
-     * If the trigger element is null, the floating ui target element will be used as the trigger element.
-     *
-     * @param {{trigger?: String, events: {event: "click" | "clickaway" | "enter" | "leave" | "focus" | "blur", action: "toggle" | "show" | "hide", delay: number}[]}[]} triggers
-     */
-    attachTriggers(detail) {
-      const triggers = detail.triggers || [];
-      for (const trigger of triggers) {
-        const triggerEl = trigger.trigger === null ? this.target : document.querySelector(trigger.trigger);
-        const triggerConfig = this.triggers[trigger.trigger] || {
-          triggerEl,
-          events: {}
-        };
-        for (const event of trigger.events) {
-          if (event.event in triggerConfig.events || !TRIGGER_EVENTS.includes(event.event) || !TRIGGER_ACTIONS.includes(event.action)) {
-            continue;
-          }
-          triggerConfig.events[event.event] = {
-            handleEvent: registerEventHandlers(this, triggerConfig, event)
-          };
-        }
-        this.triggers[trigger.trigger] = triggerConfig;
-      }
-    },
-    /**
-     * Removes one or more triggers.
-     *
-     * @param {trigger?: String, events?: String[]} triggers
-     */
-    detachTriggers(detail) {
-      const triggers = detail.triggers || [];
-      for (const trigger of triggers) {
-        if (!(trigger.trigger in this.triggers)) continue;
-        const attachedTrigger = this.triggers[trigger.trigger];
-        const detachEvents = trigger.events || Object.keys(attachedTrigger.events);
-        for (const event of detachEvents) {
-          if (!(event in attachedTrigger.events)) continue;
-          const eventHandler = attachedTrigger.events[event].handleEvent;
-          if (event === "clickaway") {
-            document.removeEventListener("click", eventHandler);
-          } else {
-            attachedTrigger.triggerEl.removeEventListener(event, eventHandler);
-          }
-          delete attachedTrigger.events[event];
-        }
-        if (Object.entries(this.triggers[trigger.trigger]).length === 0) {
-          delete this.triggers[trigger.trigger];
-        }
-      }
-    },
-    /**
-     * Hides or shows the floating ui component whether it is currently active or not.
-     */
-    toggle(delay = 0) {
-      if (this.active) {
+var DOM_EVENTS = {
+  click: "mousedown",
+  clickaway: "click",
+  enter: "mouseenter",
+  leave: "mouseleave",
+  focus: "focus",
+  blur: "blur"
+};
+var eventTarget = (triggerConfig, event) => event === "clickaway" ? document : triggerConfig.triggerEl;
+var strandedByHover = (dismissable, hoverTriggers) => Boolean(dismissable) && hoverTriggers.length > 0 && // Any one of them being hovered legitimately keeps this up.
+!hoverTriggers.some((triggerEl) => triggerEl.matches(":hover"));
+var FloatingUIHook = {
+  mounted() {
+    this.el.addEventListener(
+      "configure",
+      (event) => this.configure(event.detail)
+    );
+    this.el.addEventListener(
+      "attachTriggers",
+      (event) => this.attachTriggers(event.detail)
+    );
+    this.el.addEventListener(
+      "detachTriggers",
+      (event) => this.detachTriggers(event.detail)
+    );
+    this.el.addEventListener(
+      "toggle",
+      (event) => this.toggle(event.detail.delay || 0)
+    );
+    this.el.addEventListener(
+      "show",
+      (event) => this.show({ delay: event.detail.delay || 0 })
+    );
+    this.el.addEventListener("hide", () => this.hide());
+    this.cleanupFloatingUI = null;
+    this.active = getComputedStyle(this.el).display !== "none";
+    this.triggers = {};
+    this.dismissWhenUnhovered = "dismissWhenUnhovered" in this.el.dataset;
+    this.target = this.el.dataset.target ? document.querySelector(this.el.dataset.target) : this.el.parentElement;
+    this.currentFrameId = null;
+    this.displayTimeout = null;
+    this.animationProgress = 0;
+    this.animationDuration = 300;
+    this.setAnimatedProperties(0, INITIAL_SCALE);
+  },
+  /**
+   * When the FloatingUI component is updated directly, or has a descendant that updates,
+   * ensure the component remains active and in the same position as it was before the update.
+   */
+  updated() {
+    if (this.active) {
+      if (this.strandedByHover()) {
         this.hide();
         return;
       }
-      this.show({ delay });
-    },
-    /**
-     * Shows the floating ui component.
-     */
-    show({ delay = 0, animate = true }) {
-      this.active = true;
-      const enable = () => {
-        if (this.cleanupFloatingUI === null) {
-          const stopAutoUpdate = this.startComputingPosition();
-          this.cleanupFloatingUI = () => {
-            stopAutoUpdate();
-            this.cleanupFloatingUI = null;
-            this.displayTimeout = null;
-          };
-        }
-        this.el.style.display = "block";
-        if (animate) {
-          const initialProgress = !this.interruptShowAnimation && this.opacity > 0 ? 1 - this.animationProgress : 0;
-          this.displayTimeout = null;
-          this.animate(true, initialProgress);
-        } else {
-          this.animationProgress = 0;
-        }
-      };
-      if (delay > 0) {
-        this.displayTimeout = setTimeout(enable, delay);
-      } else {
-        enable();
+      this.el.style.position = this.strategy;
+      if (this.cleanupFloatingUI) this.cleanupFloatingUI();
+      this.show({ animate: false });
+    }
+  },
+  /**
+   * Releases everything held outside `this.el`, which LiveView is about to remove.
+   *
+   * The listeners on `this.el` go with it, but three things outlive it: a trigger can be an element
+   * elsewhere in the document, `clickaway` listens on the document itself, and `autoUpdate` holds
+   * observers on the *target*. Without this, every mount of a date picker or select leaks a document
+   * click listener that goes on firing against a detached element.
+   */
+  destroyed() {
+    for (const triggerConfig of Object.values(this.triggers)) {
+      for (const event of Object.keys(triggerConfig.events)) {
+        removeEventHandler(triggerConfig, event);
       }
-    },
-    /**
-     * Hides the floating ui component.
-     */
-    hide() {
-      this.active = false;
-      clearTimeout(this.displayTimeout);
-      if (this.opacity > 0) {
-        const initialProgress = this.interruptShowAnimation ? this.animationProgress : 0;
-        this.animate(false, initialProgress);
+    }
+    this.triggers = {};
+    if (this.cleanupFloatingUI !== null) this.cleanupFloatingUI();
+    cancelAnimationFrame(this.currentFrameId);
+    clearTimeout(this.displayTimeout);
+  },
+  /**
+   * The elements whose hover shows this, taken from the attached triggers — a trigger can be a
+   * different element from the one this is positioned against.
+   *
+   * @returns {Element[]}
+   */
+  hoverTriggers() {
+    return Object.values(this.triggers).filter(({ events }) => "enter" in events || "leave" in events).map(({ triggerEl }) => triggerEl).filter(Boolean);
+  },
+  /** @returns {boolean} Whether this is up only because nothing told it to hide. */
+  strandedByHover() {
+    return strandedByHover(this.dismissWhenUnhovered, this.hoverTriggers());
+  },
+  /**
+   * Sets up the floating ui configuration.
+   */
+  configure(config) {
+    this.placement = config.placement;
+    this.middleware = constructMiddleware(this, config.middleware);
+    this.strategy = config.strategy || "absolute";
+    this.el.style.position = this.strategy;
+    if (this.active) {
+      this.show();
+    }
+  },
+  /**
+   * Attaches event listeners to ui elements to show, hide, or toggle the floating ui component.
+   * If the trigger element is null, the floating ui target element will be used as the trigger element.
+   *
+   * @param {{trigger?: String, events: {event: "click" | "clickaway" | "enter" | "leave" | "focus" | "blur", action: "toggle" | "show" | "hide", delay: number}[]}[]} triggers
+   */
+  attachTriggers(detail) {
+    const triggers = detail.triggers || [];
+    for (const trigger of triggers) {
+      const triggerEl = trigger.trigger === null ? this.target : document.querySelector(trigger.trigger);
+      const triggerConfig = this.triggers[trigger.trigger] || {
+        triggerEl,
+        events: {}
+      };
+      for (const event of trigger.events) {
+        if (event.event in triggerConfig.events || !TRIGGER_EVENTS.includes(event.event) || !TRIGGER_ACTIONS.includes(event.action)) {
+          continue;
+        }
+        triggerConfig.events[event.event] = {
+          handleEvent: registerEventHandlers(this, triggerConfig, event)
+        };
+      }
+      this.triggers[trigger.trigger] = triggerConfig;
+    }
+  },
+  /**
+   * Removes one or more triggers.
+   *
+   * @param {trigger?: String, events?: String[]} triggers
+   */
+  detachTriggers(detail) {
+    const triggers = detail.triggers || [];
+    for (const trigger of triggers) {
+      if (!(trigger.trigger in this.triggers)) continue;
+      const attachedTrigger = this.triggers[trigger.trigger];
+      const detachEvents = trigger.events || Object.keys(attachedTrigger.events);
+      for (const event of detachEvents) {
+        if (!(event in attachedTrigger.events)) continue;
+        removeEventHandler(attachedTrigger, event);
+      }
+      if (Object.keys(attachedTrigger.events).length === 0) {
+        delete this.triggers[trigger.trigger];
+      }
+    }
+  },
+  /**
+   * Hides or shows the floating ui component whether it is currently active or not.
+   */
+  toggle(delay = 0) {
+    if (this.active) {
+      this.hide();
+      return;
+    }
+    this.show({ delay });
+  },
+  /**
+   * Shows the floating ui component.
+   */
+  show({ delay = 0, animate = true }) {
+    this.active = true;
+    const enable = () => {
+      if (this.cleanupFloatingUI === null) {
+        const stopAutoUpdate = this.startComputingPosition();
+        this.cleanupFloatingUI = () => {
+          stopAutoUpdate();
+          this.cleanupFloatingUI = null;
+          this.displayTimeout = null;
+        };
+      }
+      this.el.style.display = "block";
+      this.el.dataset.open = "";
+      if (animate) {
+        const initialProgress = !this.interruptShowAnimation && this.opacity > 0 ? 1 - this.animationProgress : 0;
+        this.displayTimeout = null;
+        this.animate(true, initialProgress);
+      } else {
+        this.animationProgress = 0;
+      }
+    };
+    if (delay > 0) {
+      this.displayTimeout = setTimeout(enable, delay);
+    } else {
+      enable();
+    }
+  },
+  /**
+   * Hides the floating ui component.
+   */
+  hide() {
+    this.active = false;
+    delete this.el.dataset.open;
+    clearTimeout(this.displayTimeout);
+    if (this.opacity > 0) {
+      const initialProgress = this.interruptShowAnimation ? this.animationProgress : 0;
+      this.animate(false, initialProgress);
+      return;
+    }
+    this.el.style.display = "none";
+    this.setAnimatedProperties(0, INITIAL_SCALE);
+    if (this.cleanupFloatingUI !== null) this.cleanupFloatingUI();
+  },
+  /**
+   * Manages transitioning the floating ui component between a shown and hidden state.
+   * FloatingUI cleanup occurs once the component is fully hidden for performance benefits.
+   *
+   * @param {boolean} show
+   * @param {number} initialProgress
+   */
+  animate(show, initialProgress) {
+    cancelAnimationFrame(this.currentFrameId);
+    const startTime = performance.now();
+    this.interruptShowAnimation = show;
+    const frame = (currentTime) => {
+      const elapsedTime = currentTime - startTime;
+      this.animationProgress = Math.min(
+        elapsedTime / this.animationDuration + initialProgress,
+        1
+      );
+      const easedProgress = easeOutQuint(this.animationProgress);
+      if (show) {
+        this.setAnimatedProperties(
+          easedProgress,
+          INITIAL_SCALE + easedProgress * SCALING_FACTOR
+        );
+      } else {
+        this.setAnimatedProperties(
+          1 - easedProgress,
+          1 - easedProgress * SCALING_FACTOR
+        );
+      }
+      if (this.animationProgress < 1) {
+        this.currentFrameId = requestAnimationFrame(frame);
+      }
+      if (this.animationProgress == 1) {
+        this.animationProgress = 0;
+        this.interruptShowAnimation = false;
+        if (!show) {
+          this.el.style.display = "none";
+          this.setAnimatedProperties(0, INITIAL_SCALE);
+          if (this.cleanupFloatingUI !== null) this.cleanupFloatingUI();
+        }
+      }
+    };
+    this.currentFrameId = requestAnimationFrame(frame);
+  },
+  /**
+   * Apply and track component animation properties.
+   *
+   * @param {number} opacity
+   * @param {number} scale
+   */
+  setAnimatedProperties(opacity, scale) {
+    this.opacity = opacity;
+    this.scale = scale;
+    this.el.style.opacity = opacity;
+    this.el.style.transform = `scale(${scale})`;
+  },
+  /**
+   * Uses FloatingUI to compute component position and dynamically update it based
+   * on middleware and screen changes.
+   *
+   * @returns {() => void} A callback to stop dynamically computing component position.
+   */
+  startComputingPosition() {
+    if (this.cleanupFloatingUI !== null) return this.cleanupFloatingUI;
+    let settled = false;
+    return autoUpdate(this.target, this.el, () => {
+      if (settled && this.active && this.strandedByHover()) {
+        this.hide();
         return;
       }
-      this.el.style.display = "none";
-      this.setAnimatedProperties(0, INITIAL_SCALE);
-      if (this.cleanupFloatingUI !== null) this.cleanupFloatingUI();
-    },
-    /**
-     * Manages transitioning the floating ui component between a shown and hidden state.
-     * FloatingUI cleanup occurs once the component is fully hidden for performance benefits.
-     *
-     * @param {boolean} show
-     * @param {number} initialProgress
-     */
-    animate(show, initialProgress) {
-      cancelAnimationFrame(this.currentFrameId);
-      const startTime = performance.now();
-      this.interruptShowAnimation = show;
-      const frame = (currentTime) => {
-        const elapsedTime = currentTime - startTime;
-        this.animationProgress = Math.min(
-          elapsedTime / this.animationDuration + initialProgress,
-          1
-        );
-        const easedProgress = easeOutQuint(this.animationProgress);
-        if (show) {
-          this.setAnimatedProperties(
-            easedProgress,
-            INITIAL_SCALE + easedProgress * SCALING_FACTOR
-          );
-        } else {
-          this.setAnimatedProperties(
-            1 - easedProgress,
-            1 - easedProgress * SCALING_FACTOR
-          );
+      settled = true;
+      computePosition2(this.target, this.el, {
+        placement: this.placement,
+        strategy: this.strategy,
+        middleware: this.middleware
+      }).then(({ x, y, placement, middlewareData }) => {
+        if (middlewareData.arrow) {
+          const { x: arrowX, y: arrowY } = middlewareData.arrow;
+          const opposedSide = {
+            top: "bottom",
+            bottom: "top",
+            left: "right",
+            right: "left"
+          }[placement.split("-")[0]];
+          Object.assign(this.arrow.style, {
+            left: arrowX != null ? `${arrowX}px` : "",
+            top: arrowY != null ? `${arrowY}px` : "",
+            [opposedSide]: "-6px"
+          });
         }
-        if (this.animationProgress < 1) {
-          this.currentFrameId = requestAnimationFrame(frame);
-        }
-        if (this.animationProgress == 1) {
-          this.animationProgress = 0;
-          this.interruptShowAnimation = false;
-          if (!show) {
-            this.el.style.display = "none";
-            this.setAnimatedProperties(0, INITIAL_SCALE);
-            if (this.cleanupFloatingUI !== null) this.cleanupFloatingUI();
-          }
-        }
-      };
-      this.currentFrameId = requestAnimationFrame(frame);
-    },
-    /**
-     * Apply and track component animation properties.
-     *
-     * @param {number} opacity
-     * @param {number} scale
-     */
-    setAnimatedProperties(opacity, scale) {
-      this.opacity = opacity;
-      this.scale = scale;
-      this.el.style.opacity = opacity;
-      this.el.style.transform = `scale(${scale})`;
-    },
-    /**
-     * Uses FloatingUI to compute component position and dynamically update it based
-     * on middleware and screen changes.
-     *
-     * @returns {() => void} A callback to stop dynamically computing component position.
-     */
-    startComputingPosition() {
-      if (this.cleanupFloatingUI !== null) return this.cleanupFloatingUI;
-      return autoUpdate(this.target, this.el, () => {
-        computePosition2(this.target, this.el, {
-          placement: this.placement,
-          middleware: this.middleware
-        }).then(({ x, y, placement, middlewareData }) => {
-          if (middlewareData.arrow) {
-            const { x: arrowX, y: arrowY } = middlewareData.arrow;
-            const opposedSide = {
-              top: "bottom",
-              bottom: "top",
-              left: "right",
-              right: "left"
-            }[placement.split("-")[0]];
-            Object.assign(this.arrow.style, {
-              left: arrowX != null ? `${arrowX}px` : "",
-              top: arrowY != null ? `${arrowY}px` : "",
-              [opposedSide]: "-6px"
-            });
-          }
-          Object.assign(this.el.style, { left: `${x}px`, top: `${y}px` });
-        });
+        Object.assign(this.el.style, { left: `${x}px`, top: `${y}px` });
       });
-    }
+    });
   }
 };
 function easeOutQuint(t) {
@@ -1723,9 +1766,12 @@ function performAction(hook, event) {
   }
 }
 function registerEventHandlers(hook, triggerConfig, triggerEvent) {
-  const commonHandler = (event) => {
+  const commonHandler = () => {
     const handler = () => performAction(hook, triggerEvent);
-    triggerConfig.triggerEl.addEventListener(event, handler);
+    triggerConfig.triggerEl.addEventListener(
+      DOM_EVENTS[triggerEvent.event],
+      handler
+    );
     return handler;
   };
   const registerEvent = {
@@ -1753,7 +1799,7 @@ function registerEventHandlers(hook, triggerConfig, triggerEvent) {
         };
         triggerConfig.triggerEl.addEventListener("mouseup", handleMouseUp);
       };
-      triggerConfig.triggerEl.addEventListener("mousedown", handler);
+      triggerConfig.triggerEl.addEventListener(DOM_EVENTS.click, handler);
       return handler;
     },
     clickaway() {
@@ -1762,22 +1808,23 @@ function registerEventHandlers(hook, triggerConfig, triggerEvent) {
           performAction(hook, triggerEvent);
         }
       };
-      document.addEventListener("click", handler);
+      document.addEventListener(DOM_EVENTS.clickaway, handler);
       return handler;
     },
-    enter() {
-      return commonHandler("mouseenter");
-    },
-    leave() {
-      return commonHandler("mouseleave");
-    },
-    focus() {
-      return commonHandler("focus");
-    },
-    blur() {
-      return commonHandler("blur");
-    }
+    enter: commonHandler,
+    leave: commonHandler,
+    focus: commonHandler,
+    blur: commonHandler
   };
   return registerEvent[triggerEvent.event]();
 }
+function removeEventHandler(triggerConfig, event) {
+  const { handleEvent } = triggerConfig.events[event];
+  eventTarget(triggerConfig, event)?.removeEventListener(
+    DOM_EVENTS[event],
+    handleEvent
+  );
+  delete triggerConfig.events[event];
+}
+var ex_floating_ui_default = { FloatingUI: FloatingUIHook };
 //# sourceMappingURL=ex_floating_ui.cjs.js.map

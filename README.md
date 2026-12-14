@@ -12,8 +12,14 @@
 Add `ex_floating_ui` to your list of dependencies in `mix.exs` of your Phoenix application.
 ```elixir
 def deps do
-  [{:ex_floating_ui, "~> 0.1.0"}]
+  [{:ex_floating_ui, "~> 0.2.0"}]
 end
+```
+
+The configuration structs encode with Elixir's built-in `JSON`, so Phoenix must use it.
+
+```elixir
+config :phoenix, :json_library, JSON
 ```
 
 `ex_floating_ui` integrates the [Floating UI](https://floating-ui.com/) library using Phoenix hooks,

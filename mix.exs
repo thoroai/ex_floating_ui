@@ -4,8 +4,8 @@ defmodule FloatingUI.MixProject do
   def project do
     [
       app: :ex_floating_ui,
-      version: "0.1.0",
-      elixir: "~> 1.15",
+      version: "0.2.0",
+      elixir: "~> 1.18",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       dialyzer: [
@@ -59,6 +59,7 @@ defmodule FloatingUI.MixProject do
       {:heroicons,
        github: "tailwindlabs/heroicons", tag: "v2.2.0", sparse: "optimized", app: false, compile: false, depth: 1},
       {:jason, "~> 1.2"},
+      {:typedstruct, "~> 0.6", runtime: false},
       {:lazy_html, ">= 0.1.0", only: :test},
       {:ex_doc, "~> 0.39", only: [:dev, :test], runtime: false},
 
