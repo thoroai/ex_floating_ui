@@ -6,8 +6,8 @@
   "module": "priv/static/ex_floating_ui.esm.js",
   "main": "priv/static/ex_floating_ui.cjs.js",
   "exports": {
-    "import": "priv/static/ex_floating_ui.esm.js",
-    "require": "priv/static/ex_floating_ui.cjs.js"
+    "import": "./priv/static/ex_floating_ui.esm.js",
+    "require": "./priv/static/ex_floating_ui.cjs.js"
   },
   "repository": "git@github.com:thoroai/ex_floating_ui.git",
   "author": "Alexander Cherry <acherry@thoro.ai>",
