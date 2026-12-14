@@ -58,7 +58,6 @@ defmodule FloatingUI.MixProject do
       {:tailwind, "~> 0.4", runtime: Mix.env() == :dev},
       {:heroicons,
        github: "tailwindlabs/heroicons", tag: "v2.2.0", sparse: "optimized", app: false, compile: false, depth: 1},
-      {:jason, "~> 1.2"},
       {:typedstruct, "~> 0.6", runtime: false},
       {:lazy_html, ">= 0.1.0", only: :test},
       {:ex_doc, "~> 0.39", only: [:dev, :test], runtime: false},
