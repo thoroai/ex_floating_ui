@@ -66,6 +66,7 @@ defmodule FloatingUI.MixProject do
       {:ex_check, "~> 0.14.0", only: :dev, runtime: false},
       {:credo, ">= 0.0.0", only: [:dev], runtime: false},
       {:styler, "~> 1.10", only: [:dev, :test], runtime: false},
+      {:canonical_tailwind, "~> 0.3.5", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:doctor, ">= 0.0.0", only: [:dev], runtime: false},
       {:gettext, ">= 0.0.0", only: [:dev], runtime: false},
