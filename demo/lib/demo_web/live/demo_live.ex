@@ -3,7 +3,9 @@ defmodule DemoWeb.DemoLive do
   use DemoWeb, :live_view
 
   alias ExFloatingUI.Configuration
+  alias ExFloatingUI.Dropdown
   alias ExFloatingUI.Middleware
+  alias ExFloatingUI.Tooltip
   alias ExFloatingUI.Trigger
 
   @panel "hidden rounded-box border border-base-300 bg-base-100 p-3 text-sm shadow-lg"
@@ -55,6 +57,81 @@ defmodule DemoWeb.DemoLive do
           They stay attached to their element while the page scrolls, resizes and patches, configured from Elixir.
         </p>
       </section>
+
+      <.section
+        title="Components"
+        intro="Tooltip and Dropdown come ready to use. A class passed to a part wins over its default look."
+      >
+        <.example
+          title="Tooltip"
+          note="Tooltip.tooltip/1 shows while its target is hovered. These classes swap in daisyUI's neutral colors."
+          code={
+            ~S'''
+            <button id="save">Save</button>
+            <Tooltip.tooltip id="save-tip" target="#save" class="bg-neutral text-neutral-content text-xs">
+              Saved 2 minutes ago
+            </Tooltip.tooltip>
+            '''
+          }
+        >
+          <button id="component-save" type="button" class="btn btn-sm">Save</button>
+          <Tooltip.tooltip
+            id="component-save-tip"
+            target="#component-save"
+            class="bg-neutral text-xs text-neutral-content"
+          >
+            Saved 2 minutes ago
+          </Tooltip.tooltip>
+        </.example>
+
+        <.example
+          title="Dropdown"
+          note="Dropdown.dropdown/1 opens from its button and closes on blur. Items take a class too."
+          code={
+            ~S'''
+            <Dropdown.dropdown id="actions" class="w-40 text-sm">
+              <:menu_button :let={button}>
+                <Dropdown.dropdown_button id={button.id} menu={button.menu}>Actions</Dropdown.dropdown_button>
+              </:menu_button>
+              <Dropdown.dropdown_item class="px-3 py-1.5">Rename</Dropdown.dropdown_item>
+              <Dropdown.dropdown_item class="px-3 py-1.5 text-error">Delete</Dropdown.dropdown_item>
+              <Dropdown.dropdown_item class="px-3 py-1.5" disabled>Archive</Dropdown.dropdown_item>
+            </Dropdown.dropdown>
+            '''
+          }
+        >
+          <Dropdown.dropdown id="component-actions" class="w-40 text-sm">
+            <:menu_button :let={button}>
+              <Dropdown.dropdown_button id={button.id} menu={button.menu} class="btn btn-sm">
+                Actions <span class="hero-chevron-down-mini" />
+              </Dropdown.dropdown_button>
+            </:menu_button>
+            <Dropdown.dropdown_item class="px-3 py-1.5">Rename</Dropdown.dropdown_item>
+            <Dropdown.dropdown_item class="px-3 py-1.5 text-error">Delete</Dropdown.dropdown_item>
+            <Dropdown.dropdown_item class="px-3 py-1.5" disabled>Archive</Dropdown.dropdown_item>
+          </Dropdown.dropdown>
+        </.example>
+
+        <.example
+          title="Restyled in one area"
+          note="The colors are CSS variables, so a container can change them for everything inside it."
+          code={
+            ~S'''
+            <div class="[--color-tooltip:var(--color-primary)]">
+              <button id="tip-a">Hover</button>
+              <Tooltip.tooltip id="tip-a-tip" target="#tip-a">Primary, from the container</Tooltip.tooltip>
+            </div>
+            '''
+          }
+        >
+          <div class="[--color-tooltip:var(--color-primary)]">
+            <button id="component-scoped" type="button" class="btn btn-sm">Hover</button>
+            <Tooltip.tooltip id="component-scoped-tip" target="#component-scoped" class="text-xs">
+              Primary, from the container
+            </Tooltip.tooltip>
+          </div>
+        </.example>
+      </.section>
 
       <.section title="Presets" intro="Two configurations cover most uses.">
         <.example
