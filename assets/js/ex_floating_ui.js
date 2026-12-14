@@ -421,17 +421,28 @@ export const FloatingUIHook = {
       }).then(({ x, y, placement, middlewareData }) => {
         if (middlewareData.arrow) {
           const { x: arrowX, y: arrowY } = middlewareData.arrow;
+          const side = placement.split("-")[0];
           const opposedSide = {
             top: "bottom",
             bottom: "top",
             left: "right",
             right: "left",
-          }[placement.split("-")[0]];
+          }[side];
 
+          // `right` and `bottom` are cleared so a flip doesn't leave the previous side's offset set.
+          // The rotation turns the arrow's bordered corner (right and bottom) to point at the target.
           Object.assign(this.arrow.style, {
             left: arrowX != null ? `${arrowX}px` : "",
             top: arrowY != null ? `${arrowY}px` : "",
+            right: "",
+            bottom: "",
             [opposedSide]: "-6px",
+            rotate: {
+              top: "45deg",
+              bottom: "225deg",
+              left: "-45deg",
+              right: "135deg",
+            }[side],
           });
         }
         Object.assign(this.el.style, { left: `${x}px`, top: `${y}px` });

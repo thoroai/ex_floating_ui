@@ -72,7 +72,7 @@ defmodule ExFloatingUI do
       <div
         :if={Keyword.has_key?(@config.middleware.middleware, :arrow)}
         id={"#{@id}-arrow"}
-        class="absolute size-3 rotate-45 bg-inherit"
+        class="absolute size-3 rotate-45 [border-right-width:inherit] [border-bottom-width:inherit] border-inherit bg-inherit"
       />
     </div>
     """
