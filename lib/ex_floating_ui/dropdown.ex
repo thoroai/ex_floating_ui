@@ -47,7 +47,7 @@ defmodule ExFloatingUI.Dropdown do
     assigns = assign(assigns, :button_id, assigns[:button_id] || "#{assigns[:id]}-toggle")
 
     ~H"""
-    {render_slot(@menu_button, %{id: @button_id, menu: @id})}
+    {render_slot(@menu_button, %{id: @button_id})}
     <FloatingUI.floating
       id={@id}
       class="hidden w-max focus:outline-hidden"
@@ -74,8 +74,6 @@ defmodule ExFloatingUI.Dropdown do
   end
 
   attr(:id, :string, required: true)
-  attr(:menu, :string, required: true, doc: "A CSS selector (typically #id) for the dropdown menu.")
-  attr(:assume_menu_is_id, :boolean, default: true, doc: "Will prepend '#' to `:menu` if it does not start with '#'.")
   attr(:class, :any, default: nil, doc: "A string or list of classes for the dropdown button")
 
   attr(:rest, :global, doc: "Other attributes for the button, such as `phx-click`.")
@@ -83,9 +81,6 @@ defmodule ExFloatingUI.Dropdown do
   slot(:inner_block, required: true)
 
   def dropdown_button(assigns) do
-    menu_id = if assigns[:assume_menu_is_id] and not String.starts_with?(assigns[:menu], "#"), do: "##{assigns[:menu]}"
-    assigns = assign(assigns, menu: menu_id || assigns[:menu])
-
     ~H"""
     <button
       type="button"

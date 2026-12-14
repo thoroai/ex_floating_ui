@@ -91,7 +91,7 @@ defmodule DemoWeb.DemoLive do
             ~S'''
             <Dropdown.dropdown id="actions" class="w-40 text-sm">
               <:menu_button :let={button}>
-                <Dropdown.dropdown_button id={button.id} menu={button.menu}>Actions</Dropdown.dropdown_button>
+                <Dropdown.dropdown_button id={button.id}>Actions</Dropdown.dropdown_button>
               </:menu_button>
               <Dropdown.dropdown_item class="px-3 py-1.5">Rename</Dropdown.dropdown_item>
               <Dropdown.dropdown_item class="px-3 py-1.5 text-error">Delete</Dropdown.dropdown_item>
@@ -102,7 +102,7 @@ defmodule DemoWeb.DemoLive do
         >
           <Dropdown.dropdown id="component-actions" class="w-40 text-sm">
             <:menu_button :let={button}>
-              <Dropdown.dropdown_button id={button.id} menu={button.menu} class="btn btn-sm">
+              <Dropdown.dropdown_button id={button.id} class="btn btn-sm">
                 Actions <span class="hero-chevron-down-mini" />
               </Dropdown.dropdown_button>
             </:menu_button>
