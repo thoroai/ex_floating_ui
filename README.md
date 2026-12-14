@@ -27,7 +27,7 @@ so the hook must be added to your `app.js`.
 
 ```js
 import { Socket } from "phoenix";
-import { LiveSocket } from "phoenix_live_veiw";
+import { LiveSocket } from "phoenix_live_view";
 import ex_floating_ui from "ex_floating_ui";
 
 let liveSocket = new LiveSocket("/live", Socket, { hooks: { ...ex_floating_ui } });
@@ -37,5 +37,5 @@ You must add the components to your Tailwind `app.css`.
 
 ```css
 @import "tailwindcss";
-@source "../deps/ex_floating_ui/lib/ex_floating_ui.ex"
+@source "../deps/ex_floating_ui/lib/ex_floating_ui.ex";
 ```
