@@ -27,9 +27,11 @@ config :logger, :default_formatter,
   format: "$time $metadata[$level] $message\n",
   metadata: [:request_id]
 
+config :phoenix, :json_library, JSON
+
 # Configure tailwind (the version is required)
 config :tailwind,
-  version: "4.1.12",
+  version: "4.2.2",
   ex_floating_ui: [
     args: ~w(
       --input=assets/css/app.css

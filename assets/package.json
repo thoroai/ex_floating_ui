@@ -1,9 +1,13 @@
 {
+  "scripts": {
+    "test": "vitest run"
+  },
   "dependencies": {
-    "@floating-ui/dom": "^1.7.4",
+    "@floating-ui/dom": "^1.8.0",
     "@types/phoenix_live_view": "^1.0.0"
   },
   "devDependencies": {
-    "prettier": "^3.8.0"
+    "prettier": "^3.8.0",
+    "vitest": "^5.1.2"
   }
 }

@@ -1,0 +1,31 @@
+/*
+ * Default colors for the theme tokens that Dropdown and Tooltip use, for an application that does not define them.
+ * Import it after Tailwind: `@import "../../deps/ex_floating_ui/assets/css/ex_floating_ui.css";`
+ *
+ * Each follows the page's `color-scheme`. An application that defines a token, as a daisyUI theme does
+ * `--color-base-100`, overrides the default here.
+ */
+@theme {
+  --color-base-100: light-dark(var(--color-gray-100), var(--color-gray-900));
+  --color-tooltip: light-dark(var(--color-gray-900), var(--color-gray-700));
+}
+
+/* Default looks for Dropdown and Tooltip. Utilities rank above this layer, so a class passed to a component wins over
+   a default here for the same property. */
+@layer components {
+  .efu-dropdown {
+    @apply rounded-md bg-base-100 py-2 shadow-lg;
+  }
+
+  .efu-dropdown-item {
+    @apply cursor-pointer select-none not-data-disabled:hover:opacity-50 data-disabled:cursor-not-allowed data-disabled:opacity-50;
+  }
+
+  .efu-dropdown-link {
+    @apply flex size-full items-center gap-2 rounded-md align-middle;
+  }
+
+  .efu-tooltip {
+    @apply rounded-md bg-tooltip p-2 text-white;
+  }
+}

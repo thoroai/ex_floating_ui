@@ -4,8 +4,8 @@ defmodule FloatingUI.MixProject do
   def project do
     [
       app: :ex_floating_ui,
-      version: "0.1.0",
-      elixir: "~> 1.15",
+      version: "0.2.0",
+      elixir: "~> 1.18",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       dialyzer: [
@@ -57,8 +57,14 @@ defmodule FloatingUI.MixProject do
       {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
       {:tailwind, "~> 0.4", runtime: Mix.env() == :dev},
       {:heroicons,
-       github: "tailwindlabs/heroicons", tag: "v2.2.0", sparse: "optimized", app: false, compile: false, depth: 1},
-      {:jason, "~> 1.2"},
+       github: "tailwindlabs/heroicons",
+       tag: "v2.2.0",
+       sparse: "optimized",
+       app: false,
+       compile: false,
+       depth: 1,
+       only: [:dev, :test]},
+      {:typedstruct, "~> 0.6", runtime: false},
       {:lazy_html, ">= 0.1.0", only: :test},
       {:ex_doc, "~> 0.39", only: [:dev, :test], runtime: false},
 
@@ -66,6 +72,7 @@ defmodule FloatingUI.MixProject do
       {:ex_check, "~> 0.14.0", only: :dev, runtime: false},
       {:credo, ">= 0.0.0", only: [:dev], runtime: false},
       {:styler, "~> 1.10", only: [:dev, :test], runtime: false},
+      {:canonical_tailwind, "~> 0.3.5", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:doctor, ">= 0.0.0", only: [:dev], runtime: false},
       {:gettext, ">= 0.0.0", only: [:dev], runtime: false},
@@ -90,6 +97,7 @@ defmodule FloatingUI.MixProject do
     mix.exs
     package.json
     priv/static/ex_floating_ui.min.js
+    assets/css/ex_floating_ui.css
     """
   end
 
@@ -106,6 +114,7 @@ defmodule FloatingUI.MixProject do
   defp aliases do
     [
       setup: ["deps.get", "assets.setup", "assets.build"],
+      demo: &demo/1,
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
       "assets.build": [
         "compile",
@@ -117,5 +126,24 @@ defmodule FloatingUI.MixProject do
       ],
       precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]
     ]
+  end
+
+  # `mix cmd` starts its program in a new session, so the terminal's Ctrl-C never reaches the demo server. The server is
+  # stopped instead when this VM exits and closes the program's stdin.
+  defp demo(_args) do
+    Mix.Task.run("cmd", [
+      "--cd",
+      "demo",
+      "sh",
+      "-c",
+      """
+      exec 3<&0
+      mix deps.get || exit
+      mix phx.server 3<&- &
+      server=$!
+      { cat <&3; kill $server; } >/dev/null 2>&1 &
+      wait $server
+      """
+    ])
   end
 end
