@@ -3,7 +3,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@floating-ui/dom": "^1.8.0",
+    "@floating-ui/dom": "^1.8.1",
     "@types/phoenix_live_view": "^1.0.0"
   },
   "devDependencies": {
